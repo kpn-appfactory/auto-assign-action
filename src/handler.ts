@@ -1,8 +1,9 @@
 import * as core from '@actions/core'
-import * as github from '@actions/github'
 import { Context } from '@actions/github/lib/context'
 import * as utils from './utils'
 import { PullRequest } from './pull_request'
+import { Client } from './types'
+import { PullRequestEvent } from '@octokit/webhooks-types'
 
 export interface Config {
   addReviewers: boolean
@@ -20,10 +21,11 @@ export interface Config {
   useAssigneeGroups: boolean
   reviewGroups: { [key: string]: string[] }
   assigneeGroups: { [key: string]: string[] }
+  runOnDraft?: boolean
 }
 
 export async function handlePullRequest(
-  client: github.GitHub,
+  client: Client,
   context: Context,
   config: Config
 ) {
@@ -31,7 +33,8 @@ export async function handlePullRequest(
     throw new Error('the webhook payload is not exist')
   }
 
-  const { title, draft, user, number } = context.payload.pull_request
+  const { pull_request: event } = context.payload as PullRequestEvent
+  const { title, draft, user, number } = event
   const {
     skipKeywords,
     useReviewGroups,
@@ -41,6 +44,7 @@ export async function handlePullRequest(
     addReviewers,
     addAssignees,
     filterLabels,
+    runOnDraft,
   } = config
 
   if (skipKeywords && utils.includesSkipKeywords(title, skipKeywords)) {
@@ -49,7 +53,7 @@ export async function handlePullRequest(
     )
     return
   }
-  if (draft) {
+  if (!runOnDraft && draft) {
     core.info(
       'Skips the process to add reviewers/assignees since PR type is draft'
     )
@@ -102,7 +106,9 @@ export async function handlePullRequest(
         core.info(`Added reviewers to PR #${number}: ${reviewers.join(', ')}`)
       }
     } catch (error) {
-      core.warning(error.message)
+      if (error instanceof Error) {
+        core.warning(error.message)
+      }
     }
   }
 
@@ -115,7 +121,9 @@ export async function handlePullRequest(
         core.info(`Added assignees to PR #${number}: ${assignees.join(', ')}`)
       }
     } catch (error) {
-      core.warning(error.message)
+      if (error instanceof Error) {
+        core.warning(error.message)
+      }
     }
   }
 }

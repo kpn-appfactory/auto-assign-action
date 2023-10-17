@@ -13,7 +13,7 @@ inputs:
     description: 'Directly give auto-assign configuration as a variable. This overrides whatever is set in the configuration file and expects the same syntax'
     default: ''
 runs:
-  using: 'node12'
+  using: 'node16'
   main: 'dist/index.js'
 branding:
   icon: 'user-plus'
