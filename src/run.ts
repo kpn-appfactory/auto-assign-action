@@ -12,7 +12,7 @@ export async function run() {
       required: true,
     })
 
-    const client = new github.GitHub(token)
+    const client = github.getOctokit(token)
     const { repo, sha } = github.context
     const fileConfig = await utils.fetchConfigurationFile(client, {
       owner: repo.owner,
@@ -25,6 +25,8 @@ export async function run() {
 
     await handler.handlePullRequest(client, github.context, config)
   } catch (error) {
-    core.setFailed(error.message)
+    if (error instanceof Error) {
+      core.setFailed(error.message)
+    }
   }
 }
